@@ -233,6 +233,7 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 <section class="screen" id="home">
   <div class="bar">
     <span class="bar-mid"></span>
+    <button class="round-btn" id="voiceBtn" aria-label="換英文聲音" title="換英文聲音">🗣️</button>
     <button class="round-btn" id="soundBtn" aria-label="聲音開關">🔊</button>
   </div>
   <div class="hero">
@@ -366,7 +367,7 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
   var screens = ['home', 'game', 'result', 'cards'];
 
   /* ---------- 儲存 ---------- */
-  var save = { best: {}, sound: true, diff: 0 };
+  var save = { best: {}, sound: true, diff: 0, voice: '' };
   try {
     var s = JSON.parse(localStorage.getItem('abc-land') || 'null');
     if (s && s.best) {
@@ -376,7 +377,7 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
       } else {
         Object.keys(s.best).forEach(function (k) { nb[/-\d$/.test(k) ? k : k + '-1'] = s.best[k]; }); // 舊紀錄算在「普通」
       }
-      save = { best: nb, sound: s.sound !== false, diff: s.diff >= 0 && s.diff <= 2 ? s.diff : 0 };
+      save = { best: nb, sound: s.sound !== false, diff: s.diff >= 0 && s.diff <= 2 ? s.diff : 0, voice: typeof s.voice === 'string' ? s.voice : '' };
     }
   } catch (e) {}
   function persist() { try { localStorage.setItem('abc-land', JSON.stringify(save)); } catch (e) {} }
@@ -400,6 +401,42 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
   }
   function good() { tone([523, 659, 784], 0.1); }
   function bad() { tone([220, 180], 0.12, 'triangle'); }
+  // 單獨一個字母交給語音引擎常會念錯（A 會被當成冠詞 /ə/），所以改成念字母名稱的拼法
+  var LETTER_NAME = { A: 'ay', B: 'bee', C: 'see', D: 'dee', E: 'ee', F: 'eff', G: 'gee', H: 'aitch', I: 'eye', J: 'jay',
+    K: 'kay', L: 'el', M: 'em', N: 'en', O: 'oh', P: 'pea', Q: 'cue', R: 'are', S: 'ess', T: 'tee', U: 'you',
+    V: 'vee', W: 'double you', X: 'ex', Y: 'why', Z: 'zee' };
+  function spellLetters(t) {
+    return t.replace(/(^|[\s,.!?])([A-Za-z])(?=$|[\s,.!?])/g, function (m, pre, c) { return pre + LETTER_NAME[c.toUpperCase()]; });
+  }
+  // 從裝置的語音清單挑出最好聽的：優先 en-US／zh-TW，自然語音加分，機器人腔調的扣分
+  function normLang(l) { return (l || '').replace('_', '-').toLowerCase(); }
+  function voiceList(kind) {
+    var all = [];
+    try { all = window.speechSynthesis.getVoices() || []; } catch (e) {}
+    var pre = kind === 'zh' ? ['zh-tw', 'zh-hant', 'zh-hk', 'zh'] : ['en-us', 'en-gb', 'en-au', 'en'];
+    function score(v) {
+      var l = normLang(v.lang), s = -1, i;
+      for (i = 0; i < pre.length; i++) if (l.indexOf(pre[i]) === 0) { s = (pre.length - i) * 10; break; }
+      if (s < 0) return -999;
+      if (/natural|neural/i.test(v.name)) s += 8;
+      if (/samantha|ava|allison|zoe|aria|jenny|google|mei-jia|hsiao|yunjhe|hanhan|ting-ting/i.test(v.name)) s += 4;
+      if (/espeak|compact|novelty|zarvox|whisper|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|jester|organ|superstar|trinoids|wobble/i.test(v.name)) s -= 100;
+      if (v.localService) s += 1;
+      return s;
+    }
+    return all.map(function (v) { return { v: v, s: score(v) }; })
+      .filter(function (x) { return x.s > 0; })
+      .sort(function (a, b) { return b.s - a.s; })
+      .map(function (x) { return x.v; });
+  }
+  function pickVoice(kind) {
+    var list = voiceList(kind);
+    if (kind === 'en' && save.voice) {
+      var m = list.filter(function (v) { return v.name === save.voice; })[0];
+      if (m) return m;
+    }
+    return list[0] || null;
+  }
   // parts: [[文字, 'zh' 或 'en'], ...]，依序念出來
   function talk(parts) {
     if (!save.sound) return;
@@ -408,9 +445,12 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
       ss.cancel();
       parts.forEach(function (p) {
         if (!p || !p[0]) return;
-        var u = new SpeechSynthesisUtterance(p[0]);
-        if (p[1] === 'zh') { u.lang = 'zh-TW'; u.rate = 0.95; }
-        else { u.lang = 'en-US'; u.rate = 0.8; u.pitch = 1.15; }
+        var isZh = p[1] === 'zh';
+        var u = new SpeechSynthesisUtterance(isZh ? p[0] : spellLetters(p[0]));
+        var v = pickVoice(isZh ? 'zh' : 'en');
+        if (v) { u.voice = v; u.lang = v.lang; } else u.lang = isZh ? 'zh-TW' : 'en-US';
+        u.rate = isZh ? 0.95 : 0.85;
+        u.pitch = 1.05;
         ss.speak(u);
       });
     } catch (e) {}
@@ -831,6 +871,17 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
   }
 
   /* ---------- 綁定 ---------- */
+  // 每台裝置的語音不一樣：按一下換下一個英文聲音並念一次，選到最順耳的就記下來
+  $('voiceBtn').addEventListener('click', function () {
+    var list = voiceList('en').slice(0, 8);
+    if (!list.length) { zh('這台裝置沒有英文語音'); return; }
+    var cur = save.voice || list[0].name, i = 0;
+    for (; i < list.length; i++) if (list[i].name === cur) break;
+    save.voice = list[(i + 1) % list.length].name; persist();
+    $('voiceBtn').title = '英文聲音：' + save.voice;
+    talk([['Hello! A, B, C. Apple.', 'en']]);
+  });
+  try { window.speechSynthesis.getVoices(); } catch (e) {}
   $('soundBtn').addEventListener('click', toggleSound);
   $('soundBtn2').addEventListener('click', toggleSound);
   $('sayAgain').addEventListener('click', function () { talk([[$('hint').textContent, 'zh'], [G.again ? G.again() : '', 'en']]); });
