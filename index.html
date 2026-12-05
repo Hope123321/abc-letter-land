@@ -447,10 +447,14 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
         if (!p || !p[0]) return;
         var isZh = p[1] === 'zh';
         var u = new SpeechSynthesisUtterance(isZh ? p[0] : spellLetters(p[0]));
-        var v = pickVoice(isZh ? 'zh' : 'en');
-        if (v) { u.voice = v; u.lang = v.lang; } else u.lang = isZh ? 'zh-TW' : 'en-US';
-        u.rate = isZh ? 0.95 : 0.85;
-        u.pitch = 1.05;
+        if (isZh) {
+          // 中文維持最初的設定：只指定語言，讓裝置用預設的中文聲音
+          u.lang = 'zh-TW'; u.rate = 0.95;
+        } else {
+          var v = pickVoice('en');
+          if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
+          u.rate = 0.85; u.pitch = 1.05;
+        }
         ss.speak(u);
       });
     } catch (e) {}
