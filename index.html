@@ -273,6 +273,23 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 .badge .bname { font-size: 1.1rem; font-weight: 800; }
 .badge .bdesc { font-size: .95rem; font-weight: 700; color: var(--ink-soft); }
 .badge .bstate { margin-top: auto; font-size: .95rem; font-weight: 800; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex: none; }
+.tabs button { --bg: var(--paper); --bgd: var(--line); min-height: 56px; padding: 8px; font-size: 1.15rem; font-weight: 800; }
+.tabs button[aria-pressed="true"] { --bg: var(--t1); --bgd: var(--t1d); outline: 4px solid var(--ink); outline-offset: -4px; }
+.shop { display: flex; flex-direction: column; gap: 14px; flex: none; }
+.shop-info { margin: 0; text-align: center; font-weight: 800; }
+.shop-info b { display: block; font-size: 1.5rem; }
+.shop-info span { color: var(--ink-soft); }
+.shop .badge { width: 100%; }
+.shop .badge.worn { outline: 4px solid var(--ink); outline-offset: -4px; }
+.shop .badge.armed { background: #D5F5E2; box-shadow: 0 5px 0 var(--good); }
+.shop .badge.can .bpic { filter: none; opacity: 1; }
+/* 戴在頭像右下角的徽章 */
+.pface { position: relative; }
+.pin { position: absolute; right: -.35em; bottom: -.2em; font-size: .55em; line-height: 1; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff); }
+#playerBtn .pin { right: -.25em; }
+#badgeBtn { position: relative; }
+.count { position: absolute; top: -4px; right: -4px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: #D93A5E; color: #fff; font-size: 14px; line-height: 22px; text-align: center; }
 .meter { width: 100%; height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
 .meter i { display: block; height: 100%; background: var(--good); }
 .unlocked { display: flex; flex-direction: column; gap: 8px; }
@@ -316,7 +333,15 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
     <div class="bar-mid"><h2 class="screen-title" id="badgeTitle"></h2></div>
     <span style="width:52px"></span>
   </div>
+  <div class="tabs" role="group" aria-label="成就或徽章商店">
+    <button class="chunk" id="tabBadges">🏆 成就</button>
+    <button class="chunk" id="tabShop">🎖️ 徽章商店</button>
+  </div>
   <div class="badge-list" id="badgeList"></div>
+  <div class="shop" id="shop" hidden>
+    <p class="shop-info" id="shopInfo" aria-live="polite"></p>
+    <div class="badge-list" id="shopList"></div>
+  </div>
 </section>
 
 <!-- ============ 首頁 ============ -->
@@ -485,7 +510,8 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
   function makePlayer(p) {
     var best = cleanBest(p.best), cleared = Object.keys(best).length;
     return { id: String(p.id || Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), name: String(p.name || ''), pic: String(p.pic || '🐰'),
-      best: best, diff: cleanDiff(p.diff), plays: Math.max(Math.floor(p.plays) || 0, cleared), got: Array.isArray(p.got) ? p.got : [] };
+      best: best, diff: cleanDiff(p.diff), plays: Math.max(Math.floor(p.plays) || 0, cleared), got: Array.isArray(p.got) ? p.got : [],
+      own: Array.isArray(p.own) ? p.own : [], wear: String(p.wear || '') }; // own：換到的徽章；wear：戴著的徽章
   }
   var me = makePlayer({});
   (function load() {
@@ -541,6 +567,30 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
     var fresh = BADGES.filter(function (b) { return !has(p, b) && b.now(p) >= b.goal; });
     fresh.forEach(function (b) { p.got.push(b.id); });
     return fresh;
+  }
+
+  /* ---------- 徽章商店 ---------- */
+  // 每解鎖 1 個成就有 1 張兌換券，1 張換 1 枚徽章。券數用算的（成就數 - 已換的徽章數），不另外存
+  // 徽章和成就一樣多，全部解鎖就能全部換到
+  var PINS = [['trex', '🦖', '暴龍'], ['dino', '🦕', '長頸龍'], ['dolphin', '🐬', '海豚'], ['butterfly', '🦋', '蝴蝶'],
+    ['turtle', '🐢', '烏龜'], ['octopus', '🐙', '章魚'], ['whale', '🐳', '鯨魚'], ['car', '🚗', '汽車'],
+    ['firetruck', '🚒', '消防車'], ['police', '🚓', '警車'], ['tractor', '🚜', '拖拉機'], ['plane', '✈️', '飛機'],
+    ['heli', '🚁', '直升機'], ['ufo', '🛸', '飛碟'], ['earth', '🌍', '地球'], ['moon', '🌙', '月亮'],
+    ['robot', '🤖', '機器人'], ['berry', '🍓', '草莓'], ['icecream', '🍦', '冰淇淋'], ['rainbow', '🌈', '彩虹'],
+    ['ball', '⚽', '足球'], ['bow', '🎀', '蝴蝶結'], ['gem', '💎', '鑽石']].slice(0, BADGES.length)
+    .map(function (x) { return { id: x[0], pic: x[1], name: x[2] }; });
+  function owns(p, s) { return p.own.indexOf(s.id) >= 0; }
+  function pinCount(p) { return PINS.filter(function (s) { return owns(p, s); }).length; }
+  function tickets(p) { return Math.max(gotCount(p) - pinCount(p), 0); }
+  // 畫頭像，有戴徽章就加在右下角
+  function paintFace(el, p) {
+    el.textContent = p.pic;
+    PINS.forEach(function (s) {
+      if (s.id !== p.wear || !owns(p, s)) return;
+      var i = document.createElement('span');
+      i.className = 'pin'; i.textContent = s.pic;
+      el.appendChild(i);
+    });
   }
 
   /* ---------- 聲音 ---------- */
@@ -861,11 +911,12 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
     $('resTitle').textContent = st === 3 ? '太厲害了！' : st === 2 ? '好棒喔！' : '完成了！';
     $('resScore').textContent = text;
     $('resBadges').hidden = !fresh.length;
-    $('resBadges').innerHTML = '<p>🏆 解鎖新成就！</p>' + fresh.map(function (b) { return '<div>' + b.pic + ' ' + b.name + '</div>'; }).join('');
+    $('resBadges').innerHTML = '<p>🏆 解鎖新成就！</p>' + fresh.map(function (b) { return '<div>' + b.pic + ' ' + b.name + '</div>'; }).join('') +
+      '<p>🎟️ 得到 ' + fresh.length + ' 張兌換券，可以去換徽章！</p>';
     $('nextLevel').hidden = G.d >= DIFFS.length - 1;
     paintHome();
     show('result');
-    zh($('resTitle').textContent + ' ' + st + ' 顆星' + (fresh.length ? '。解鎖新成就，' + fresh.map(function (b) { return b.name; }).join('，') : ''));
+    zh($('resTitle').textContent + ' ' + st + ' 顆星' + (fresh.length ? '。解鎖新成就，' + fresh.map(function (b) { return b.name; }).join('，') + '。得到 ' + fresh.length + ' 張兌換券' : ''));
     tone([523, 659, 784, 1047], 0.14);
     confetti();
   }
@@ -1164,7 +1215,7 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
       var b = document.createElement('button');
       b.className = 'chunk player ' + (managing ? 'del' : 'c' + (k % 6 + 1));
       b.innerHTML = '<span class="pface"></span><span class="pname"></span><span class="pinfo"></span>';
-      b.children[0].textContent = p.pic;
+      paintFace(b.children[0], p);
       b.children[1].textContent = p.name; // 名字是使用者輸入的，一律用 textContent
       b.children[2].textContent = !managing ? '⭐ ' + starSum(p) + '　🏆 ' + gotCount(p) : armed === p.id ? '再按一次刪除' : '🗑️ 刪除';
       b.addEventListener('click', function () {
@@ -1223,13 +1274,56 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
     }).join('');
   }
 
+  var picked = ''; // 兌換要按兩次，這是按過一次的徽章
+  function showTab(shop) {
+    picked = '';
+    $('tabBadges').setAttribute('aria-pressed', shop ? 'false' : 'true');
+    $('tabShop').setAttribute('aria-pressed', shop ? 'true' : 'false');
+    $('badgeList').hidden = shop; $('shop').hidden = !shop;
+    if (shop) paintShop(); else paintBadges();
+  }
+  function paintShop() {
+    var left = tickets(me), n = pinCount(me), box = $('shopList');
+    $('badgeTitle').textContent = '🎖️ 我的徽章 ' + n + ' / ' + PINS.length;
+    $('shopInfo').innerHTML = '<b>🎟️ 兌換券 ' + left + ' 張</b><span>' +
+      (n === PINS.length ? '全部的徽章都換到了！' : left ? '選一枚喜歡的徽章' : '再解鎖成就，就有兌換券') + '</span>';
+    if (!box.children.length) PINS.forEach(function (s) {
+      var b = document.createElement('button');
+      b.innerHTML = '<span class="bpic">' + s.pic + '</span><span class="bname">' + s.name + '</span><span class="bstate"></span>';
+      b.addEventListener('click', function () { tapPin(s); });
+      box.appendChild(b);
+    });
+    PINS.forEach(function (s, k) {
+      var b = box.children[k], own = owns(me, s), worn = own && me.wear === s.id, armed = picked === s.id;
+      b.className = 'badge' + (own ? ' got' : left ? ' can' : '') + (worn ? ' worn' : '') + (armed ? ' armed' : '');
+      b.children[2].textContent = worn ? '✅ 戴著' : own ? '戴上' : armed ? '再按一次兌換' : left ? '🎟️ 1 張' : '🔒 1 張券';
+    });
+  }
+  function tapPin(s) {
+    if (owns(me, s)) {
+      var off = me.wear === s.id;
+      me.wear = off ? '' : s.id; picked = '';
+      tone([660], 0.08); zh((off ? '拿下' : '戴上') + s.name + '徽章');
+    } else if (!tickets(me)) {
+      bad(); zh('沒有兌換券了，再解鎖成就就可以換'); return;
+    } else if (picked !== s.id) {
+      picked = s.id;
+      tone([520], 0.08); zh(s.name + '，再按一次兌換');
+    } else {
+      me.own.push(s.id); me.wear = s.id; picked = ''; // 換到就直接戴上
+      good(); confetti(); zh('換到' + s.name + '徽章了');
+    }
+    persist(); paintShop(); paintHome();
+  }
+
   /* ---------- 首頁 ---------- */
   function paintHome() {
-    $('playerBtn').children[0].textContent = me.pic;
+    paintFace($('playerBtn').children[0], me);
     $('playerBtn').children[1].textContent = me.name;
     $('playerBtn').setAttribute('aria-label', me.name + '，換玩家');
-    $('badgeBtn').textContent = '🏆 ' + gotCount(me) + '/' + BADGES.length;
-    $('badgeBtn').setAttribute('aria-label', '我的成就，已解鎖 ' + gotCount(me) + ' 個，共 ' + BADGES.length + ' 個');
+    var left = tickets(me);
+    $('badgeBtn').innerHTML = '🏆 ' + gotCount(me) + '/' + BADGES.length + (left ? '<span class="count">' + left + '</span>' : '');
+    $('badgeBtn').setAttribute('aria-label', '我的成就，已解鎖 ' + gotCount(me) + ' 個，共 ' + BADGES.length + ' 個' + (left ? '，有 ' + left + ' 張兌換券' : ''));
     var dbox = $('diff');
     dbox.innerHTML = '';
     DIFFS.forEach(function (D, k) {
@@ -1291,7 +1385,9 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
   });
   try { window.speechSynthesis.getVoices(); } catch (e) {}
   $('playerBtn').addEventListener('click', function () { showLogin(); zh('誰要來玩'); });
-  $('badgeBtn').addEventListener('click', function () { paintBadges(); show('badges'); $('badges').scrollTop = 0; zh('我的成就，解鎖了 ' + gotCount(me) + ' 個'); });
+  $('badgeBtn').addEventListener('click', function () { showTab(false); show('badges'); $('badges').scrollTop = 0; zh('我的成就，解鎖了 ' + gotCount(me) + ' 個'); });
+  $('tabBadges').addEventListener('click', function () { tone([520], 0.06); showTab(false); zh('我的成就'); });
+  $('tabShop').addEventListener('click', function () { tone([520], 0.06); showTab(true); zh('徽章商店，你有 ' + tickets(me) + ' 張兌換券'); });
   $('manage').addEventListener('click', function () { managing = !managing; armed = ''; paintPlayers(); });
   $('backLogin').addEventListener('click', showLogin);
   $('createPlayer').addEventListener('click', createPlayer);
