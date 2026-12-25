@@ -443,6 +443,7 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
     { name: '普通', pic: '⭐', who: '適合小學一、二年級' },
     { name: '挑戰', pic: '🔥', who: '適合小學三年級以上' }
   ];
+  function isRead(g) { return g.key === 'read' || g.key === 'readabc'; }
   var GAMES = [
     { key: 'same', name: '找一樣的', pic: '🐥', hint: '找出一樣的字母' },
     { key: 'pair', name: '大小寫配對', pic: '🐰', hint: '找出它的好朋友' },
@@ -454,11 +455,12 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
     { key: 'memory', name: '翻牌配對', pic: '🃏', hint: '' },
     { key: 'balloon', name: '戳氣球', pic: '🎈', hint: '戳破這個字母的氣球' },
     { key: 'chain', name: '字母接龍', pic: '🚂', hint: '' },
-    { key: 'read', name: '跟著讀', pic: '🎤', hint: '聽一聽，按麥克風跟著念', hardHint: '看圖片，按麥克風念出英文' }
+    { key: 'readabc', name: '跟著讀字母', pic: '🦜', hint: '聽一聽，按麥克風跟著念', hardHint: '看字母，按麥克風念出來' },
+    { key: 'read', name: '跟著讀單字', pic: '🎤', hint: '聽一聽，按麥克風跟著念', hardHint: '看圖片，按麥克風念出英文' }
   ];
-  // 瀏覽器不支援語音辨識（例如 Firefox）就不放「跟著讀」，星星和成就的總數也會跟著少算
+  // 瀏覽器不支援語音辨識（例如 Firefox）就不放「跟著讀」的遊戲，星星和成就的總數也會跟著少算
   var Recog = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!Recog) GAMES = GAMES.filter(function (g) { return g.key !== 'read'; });
+  if (!Recog) GAMES = GAMES.filter(function (g) { return !isRead(g); });
   var $ = function (id) { return document.getElementById(id); };
   var screens = ['login', 'newPlayer', 'home', 'game', 'result', 'cards', 'badges'];
 
@@ -727,11 +729,20 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
           answer: w[0][i], choices: options(w[0][i], n, look), speak: w[0], after: w[0] };
       });
     }
+    if (key === 'readabc') {
+      // 簡單：大寫；普通：小寫；挑戰：大小寫混合，不先念
+      return shuffle(ABC).slice(0, R).map(function (L) {
+        var low = d === 1 || d === 2 && Math.random() < 0.5;
+        if (d === 2 && (L === 'I' || L === 'L')) low = L === 'I'; // 大寫 I 和小寫 l 長得一樣，沒先念會分不出來
+        return { read: function (t) { return letterRight(t, L, d < 2); }, html: '<p class="big">' + (low ? L.toLowerCase() : L) + '</p>',
+          done: '<p class="big">' + L + ' ' + L.toLowerCase() + '</p>', choices: [], speak: d === 2 ? '' : L, after: L };
+      });
+    }
     if (key === 'read') {
       // 簡單：短單字；普通：長單字；挑戰：只看圖，不先念也不給單字
       return shuffle(d === 0 ? byLen(3, 4) : d === 1 ? byLen(5, 12) : ALL).slice(0, R).map(function (w) {
         var full = picHtml(w) + '<p class="word">' + w[0] + '</p>' + zhHtml(w);
-        return { read: w, html: d === 2 ? picHtml(w) + zhHtml(w) : full, done: full, choices: [], speak: d === 2 ? '' : w[0], after: w[0] };
+        return { read: function (t) { return heardRight(t, w[0]); }, html: d === 2 ? picHtml(w) + zhHtml(w) : full, done: full, choices: [], speak: d === 2 ? '' : w[0], after: w[0] };
       });
     }
     // spell：把整個單字拼出來，另外混入幾個多餘的字母
@@ -836,7 +847,7 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
     G.timer = setTimeout(function () { G.i < G.R ? ask() : finish(); }, 1500);
   }
   function finish() {
-    var ok = G.first.filter(Boolean).length, read = GAMES[G.game].key === 'read';
+    var ok = G.first.filter(Boolean).length, read = isRead(GAMES[G.game]);
     done(ok >= G.R - 1 ? 3 : ok >= G.R - 3 ? 2 : 1, (read ? '念對 ' : '一次就答對 ') + ok + ' 題（共 ' + G.R + ' 題）');
   }
   function done(st, text) {
@@ -915,6 +926,23 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
     return false;
   }
 
+  // 單獨一個字母，辨識結果常寫成同音或很像的字
+  var LETTER_SOUNDS = {
+    A: 'ay eh ei hey', B: 'be bee bea', C: 'see sea si', D: 'dee di de', E: 'ee ie', F: 'ef eff if', G: 'gee ji jee', H: 'aitch age itch edge',
+    I: 'eye aye', J: 'jay jae', K: 'kay okay ok', L: 'el ell elle al', M: 'em am um', N: 'en an and end in', O: 'oh owe 0', P: 'pea pee pe',
+    Q: 'cue queue kew', R: 'are ar our', S: 'es ess as', T: 'tea tee ti', U: 'you yu ew', V: 'vee we ve', W: 'double', X: 'ex eggs ax axe',
+    Y: 'why wye', Z: 'zee zed ze'
+  };
+  // 連語音辨識也很難分清楚的字母；先念給孩子聽的難度才互相通融
+  var LETTER_NEAR = { B: 'PDV', P: 'BT', D: 'BT', T: 'DP', V: 'B', C: 'Z', Z: 'C', G: 'J', J: 'G', M: 'N', N: 'M', F: 'S', S: 'F' };
+  function letterRight(text, L, loose) {
+    var bits = text.toLowerCase().replace(/double[\s-]*(you|u)\b/g, 'w').split(/[\s.,!?-]+/).map(squash).filter(Boolean);
+    return (L + (loose && LETTER_NEAR[L] || '')).split('').some(function (c) {
+      var low = c.toLowerCase(), ok = LETTER_SOUNDS[c].split(' ');
+      return bits.some(function (b) { return b.split(low).join('') === '' || ok.indexOf(b) >= 0; }); // 連念 "BBB" 也算
+    });
+  }
+
   var mic = null; // 正在聽的那一次：{ rec, on, timer }
   var MIC_ERR = {
     'not-allowed': '麥克風沒有打開，請大人幫忙允許', 'service-not-allowed': '這裡不能用語音辨識，請大人幫忙看看',
@@ -976,7 +1004,7 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
         for (var j = 0; j < e.results[i].length; j++) {
           var t = e.results[i][j].transcript || '';
           if (t.trim()) heard = true;
-          if (heardRight(t, q.read[0])) {
+          if (q.read(t)) {
             stopListen();
             $('micMsg').textContent = '念對了！'; $('micSkip').hidden = true;
             $('askBody').innerHTML = q.done;
