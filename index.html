@@ -149,6 +149,16 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 .choice.used { --bg: var(--good); --bgd: var(--good-d); color: #fff; opacity: .5; pointer-events: none; }
 .choice.nope { animation: shake .4s; }
 
+/* 跟著讀：一顆大麥克風 */
+.choices[data-n="1"] { grid-template-columns: 1fr; justify-items: center; gap: 12px; text-align: center; }
+.mic { --bg: var(--t4); --bgd: var(--t4d); width: 100%; max-width: 420px; min-height: 92px; padding: 10px 16px; font-size: 1.6rem; font-weight: 800; }
+.mic.on { --bg: var(--good); --bgd: var(--good-d); color: #fff; animation: listen 1s ease-in-out infinite; }
+.mic-msg { margin: 0; min-height: 1.5em; font-size: 1.15rem; font-weight: 800; }
+.skip { --bg: var(--paper); --bgd: var(--line); min-height: 52px; padding: 8px 24px; font-weight: 800; }
+.mic-note { margin: 0; font-size: .85rem; color: var(--ink-soft); }
+.choices.locked .mic, .choices.locked .skip { pointer-events: none; }
+@keyframes listen { 50% { transform: scale(1.04); } }
+
 /* 翻牌、氣球、接龍：題目區縮成一條 */
 .ask.slim { flex: none; min-height: 76px; padding: 10px 68px; box-shadow: 0 6px 0 var(--line); }
 .trail { font-family: var(--font-letter); font-weight: 800; font-size: clamp(1.5rem, 6.4vmin, 2.4rem); line-height: 1.25; letter-spacing: .06em; margin: 0; }
@@ -443,8 +453,12 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
     { key: 'spell', name: '拼單字', pic: '🦄', hint: '照順序點字母，拼出單字' },
     { key: 'memory', name: '翻牌配對', pic: '🃏', hint: '' },
     { key: 'balloon', name: '戳氣球', pic: '🎈', hint: '戳破這個字母的氣球' },
-    { key: 'chain', name: '字母接龍', pic: '🚂', hint: '' }
+    { key: 'chain', name: '字母接龍', pic: '🚂', hint: '' },
+    { key: 'read', name: '跟著讀', pic: '🎤', hint: '聽一聽，按麥克風跟著念', hardHint: '看圖片，按麥克風念出英文' }
   ];
+  // 瀏覽器不支援語音辨識（例如 Firefox）就不放「跟著讀」，星星和成就的總數也會跟著少算
+  var Recog = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recog) GAMES = GAMES.filter(function (g) { return g.key !== 'read'; });
   var $ = function (id) { return document.getElementById(id); };
   var screens = ['login', 'newPlayer', 'home', 'game', 'result', 'cards', 'badges'];
 
@@ -509,7 +523,8 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
     { id: 'play10', pic: '💪', name: '努力寶寶', desc: '破關 10 次', goal: 10, now: function (p) { return p.plays; } },
     { id: 'play50', pic: '🚀', name: '練習達人', desc: '破關 50 次', goal: 50, now: function (p) { return p.plays; } }
   ].concat([[10, '🥉', '星星新手'], [30, '🥈', '星星高手'], [60, '🥇', '星星大師'], [MAX_STARS, '👑', '字母王']].map(function (x) {
-    return { id: 'star' + x[0], pic: x[1], name: x[2], desc: '收集 ' + x[0] + ' 顆星', goal: x[0], now: starSum };
+    // 字母王的代號固定用 star90：以後遊戲變多、總星數改變，已經解鎖的人也不會不見
+    return { id: x[0] === MAX_STARS ? 'star90' : 'star' + x[0], pic: x[1], name: x[2], desc: '收集 ' + x[0] + ' 顆星', goal: x[0], now: starSum };
   }), DIFFS.map(function (D, d) {
     return { id: 'diff' + d, pic: D.pic, name: D.name + '全破', desc: D.name + '的遊戲全部破關', goal: GAMES.length,
       now: function (p) { return clearedCount(p, function (k) { return k.slice(-2) === '-' + d; }); } };
@@ -583,6 +598,7 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
   }
   // parts: [[文字, 'zh' 或 'en'], ...]，依序念出來
   function talk(parts) {
+    stopListen(); // 電腦說話時先關麥克風，才不會聽到自己的聲音就過關
     if (!save.sound) return;
     try {
       var ss = window.speechSynthesis; if (!ss) return;
@@ -711,6 +727,13 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
           answer: w[0][i], choices: options(w[0][i], n, look), speak: w[0], after: w[0] };
       });
     }
+    if (key === 'read') {
+      // 簡單：短單字；普通：長單字；挑戰：只看圖，不先念也不給單字
+      return shuffle(d === 0 ? byLen(3, 4) : d === 1 ? byLen(5, 12) : ALL).slice(0, R).map(function (w) {
+        var full = picHtml(w) + '<p class="word">' + w[0] + '</p>' + zhHtml(w);
+        return { read: w, html: d === 2 ? picHtml(w) + zhHtml(w) : full, done: full, choices: [], speak: d === 2 ? '' : w[0], after: w[0] };
+      });
+    }
     // spell：把整個單字拼出來，另外混入幾個多餘的字母
     return shuffle(byLen([3, 3, 4][d], [3, 4, 5][d])).slice(0, R).map(function (w) {
       var extra = shuffle(ABC.map(function (c) { return c.toLowerCase(); }).filter(function (c) { return w[0].indexOf(c) < 0; })).slice(0, d + 1);
@@ -723,15 +746,16 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
   var B = {}; // 翻牌、氣球、接龍各自的狀態
 
   function stopAll() {
+    stopListen();
     clearTimeout(G.timer); clearInterval(B.spawn); clearTimeout(B.flip);
     B = {};
   }
   function startGame(k, pre) {
     stopAll();
     G.game = k; G.d = me.diff; G.i = 0; G.first = []; G.again = null;
-    var g = GAMES[k];
-    G.intro = (pre ? [[pre, 'zh']] : []).concat([[g.name, 'zh'], [g.hint, 'zh']]);
-    $('hint').textContent = g.hint;
+    var g = GAMES[k], hint = G.d === 2 && g.hardHint || g.hint;
+    G.intro = (pre ? [[pre, 'zh']] : []).concat([[g.name, 'zh'], [hint, 'zh']]);
+    $('hint').textContent = hint;
     $('askBody').innerHTML = '';
     $('ask').classList.remove('slim');
     $('sayAgain').hidden = false;
@@ -778,6 +802,7 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
       b.addEventListener('click', function () { q.spell ? spellTap(b, c) : answer(b, c); });
       box.appendChild(b);
     });
+    if (q.read) micButtons(q);
     talk((G.intro || []).concat([[q.speak, 'en']])); G.intro = null;
   }
   function answer(btn, c) {
@@ -803,7 +828,7 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
   }
   function win(q) {
     $('choices').classList.add('locked');
-    good();
+    if (G.clean || !q.read) good(); // 跟著讀按「跳過」時不放答對的音效
     say(q.after);
     G.first[G.i] = G.clean;
     G.i++;
@@ -811,8 +836,8 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
     G.timer = setTimeout(function () { G.i < G.R ? ask() : finish(); }, 1500);
   }
   function finish() {
-    var ok = G.first.filter(Boolean).length;
-    done(ok >= G.R - 1 ? 3 : ok >= G.R - 3 ? 2 : 1, '一次就答對 ' + ok + ' 題（共 ' + G.R + ' 題）');
+    var ok = G.first.filter(Boolean).length, read = GAMES[G.game].key === 'read';
+    done(ok >= G.R - 1 ? 3 : ok >= G.R - 3 ? 2 : 1, (read ? '念對 ' : '一次就答對 ') + ok + ' 題（共 ' + G.R + ' 題）');
   }
   function done(st, text) {
     stopAll();
@@ -848,6 +873,124 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
   }
   // 翻牌、氣球、接龍用：題目區縮成一條，把空間讓給下面
   function slim(showEar) { $('ask').classList.add('slim'); $('sayAgain').hidden = !showEar; }
+
+  /* ---------- 跟著讀 ---------- */
+  // 聽起來一樣、辨識結果卻常寫成別的字
+  var SOUNDS_LIKE = {
+    ant: 'aunt', bear: 'bare', bee: 'be b', bus: 'boss', cat: 'kat', eye: 'i aye', key: 'ki quay', flower: 'flour', night: 'knight nite',
+    nose: 'knows', nut: 'not', sun: 'son', tree: 'three', whale: 'wail well', zero: '0', horse: 'hoarse', bell: 'belle',
+    boat: 'bolt', foot: 'food', sheep: 'cheap', ship: 'chip', hen: 'han', pen: 'pan', leaf: 'leave', van: 'ven fan', ice: 'eyes',
+    rice: 'rise', bread: 'bred', shoe: 'shoo', kiwi: 'kiwifruit', bike: 'bikes', sock: 'sox', owl: 'al', door: 'dore', egg: 'eg', yawn: 'yon'
+  };
+  function squash(t) { return t.toLowerCase().replace(/[^a-z0-9]/g, ''); }
+  var KNOWN = {};
+  ALL.forEach(function (w) { KNOWN[squash(w[0])] = true; });
+  // 兩個字差幾個字母
+  function editDist(a, b) {
+    var row = [], i, j, prev, tmp;
+    for (j = 0; j <= b.length; j++) row[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      prev = row[0]; row[0] = i;
+      for (j = 1; j <= b.length; j++) {
+        tmp = row[j];
+        row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+        prev = tmp;
+      }
+    }
+    return row[b.length];
+  }
+  // 判定放寬：念得接近就算對，但念成單字表裡的另一個字（例如 cat 念成 hat）不算
+  function closeTo(heard, word) {
+    if (heard === word || (SOUNDS_LIKE[word] || '').split(' ').indexOf(heard) >= 0 && heard) return true;
+    if (KNOWN[heard] || word.length < 3) return false;
+    if (word.length === 3 && heard[0] !== word[0]) return false;
+    return editDist(heard, word) <= (word.length >= 7 ? 2 : 1);
+  }
+  // 整句裡任何連續 1–3 個字接起來像答案就算對（"an apple"、"water melon"）
+  function heardRight(text, target) {
+    var word = squash(target), bits = text.split(/[\s-]+/).map(squash).filter(Boolean);
+    for (var i = 0; i < bits.length; i++) {
+      for (var n = 1; n <= 3 && i + n <= bits.length; n++) if (closeTo(bits.slice(i, i + n).join(''), word)) return true;
+    }
+    return false;
+  }
+
+  var mic = null; // 正在聽的那一次：{ rec, on, timer }
+  var MIC_ERR = {
+    'not-allowed': '麥克風沒有打開，請大人幫忙允許', 'service-not-allowed': '這裡不能用語音辨識，請大人幫忙看看',
+    'audio-capture': '找不到麥克風，請大人幫忙看看', 'network': '語音辨識需要連上網路', 'language-not-supported': '這台裝置不能辨識英文'
+  };
+  function micButtons(q) {
+    var box = $('choices');
+    box.dataset.n = 1;
+    box.innerHTML = '<p class="mic-msg" id="micMsg" role="status"></p><button class="chunk mic" id="micBtn"></button>' +
+      '<button class="chunk skip" id="micSkip" hidden>⏭️ 跳過這題</button>' +
+      '<p class="mic-note">給家長：聲音可能會傳到瀏覽器廠商的伺服器辨識，本遊戲不會儲存錄音</p>';
+    G.tries = 0;
+    paintMic();
+    $('micBtn').addEventListener('click', function () {
+      if (!mic) listen(q);
+      else if (mic.on) { try { mic.rec.stop(); } catch (e) {} } // 念完了，不等它自己停
+      else stopListen();
+    });
+    $('micSkip').addEventListener('click', function () {
+      G.clean = false; $('askBody').innerHTML = q.done; win(q);
+    });
+  }
+  function paintMic() {
+    var b = $('micBtn'); if (!b) return;
+    b.classList.toggle('on', !!(mic && mic.on));
+    b.textContent = !mic ? '🎤 按一下，開始念' : mic.on ? '👂 我在聽，請念' : '⏳ 準備中…';
+  }
+  function stopListen() {
+    if (!mic) return;
+    var m = mic; mic = null; // 先清掉，之後晚到的事件都會被忽略
+    clearTimeout(m.timer);
+    try { m.rec.abort(); } catch (e) {}
+    paintMic();
+  }
+  function listen(q) {
+    hush();
+    var rec = new Recog(), m = { rec: rec, on: false, timer: 0 }, heard = false, err = '';
+    mic = m;
+    rec.lang = 'en-US'; rec.interimResults = true; rec.maxAlternatives = 5;
+    function over() {
+      if (mic !== m) return;
+      stopListen();
+      if (err && err !== 'no-speech' && err !== 'aborted') { $('micMsg').textContent = MIC_ERR[err] || '麥克風出了點問題，再按一次'; zh($('micMsg').textContent); return; }
+      if (err === 'aborted') return;
+      G.tries++;
+      if (G.tries >= 2) $('micSkip').hidden = false;
+      $('micMsg').textContent = heard ? '差一點點，再試一次！' : '沒有聽到，大聲一點喔！';
+      if (heard) { bad(); $('askBody').innerHTML = q.done; } // 挑戰念錯後也把單字給他看
+      talk([[$('micMsg').textContent, 'zh'], [heard ? q.after : '', 'en']]);
+    }
+    rec.onstart = function () {
+      if (mic !== m) return;
+      m.on = true; $('micMsg').textContent = ''; paintMic();
+      m.timer = setTimeout(over, 8000); // 有些裝置不會自己停
+    };
+    rec.onresult = function (e) {
+      if (mic !== m) return;
+      for (var i = 0; i < e.results.length; i++) {
+        for (var j = 0; j < e.results[i].length; j++) {
+          var t = e.results[i][j].transcript || '';
+          if (t.trim()) heard = true;
+          if (heardRight(t, q.read[0])) {
+            stopListen();
+            $('micMsg').textContent = '念對了！'; $('micSkip').hidden = true;
+            $('askBody').innerHTML = q.done;
+            win(q);
+            return;
+          }
+        }
+      }
+    };
+    rec.onerror = function (e) { err = e.error || 'unknown'; };
+    rec.onend = over;
+    paintMic();
+    try { rec.start(); } catch (e) { err = 'unknown'; over(); }
+  }
 
   /* ---------- 翻牌配對 ---------- */
   function startMemory() {
