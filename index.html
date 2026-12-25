@@ -191,7 +191,7 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 }
 
 /* ---------- result ---------- */
-#result { align-items: center; justify-content: center; text-align: center; gap: 18px; overflow-y: auto; }
+#result { align-items: center; justify-content: safe center; text-align: center; gap: 18px; overflow-y: auto; }
 .result-card { background: var(--paper); border-radius: 30px; box-shadow: 0 8px 0 var(--line); padding: 24px 20px; width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 10px; }
 .result-stars { font-size: clamp(3rem, 16vmin, 5rem); line-height: 1; margin: 0; }
 .result-stars span { display: inline-block; animation: pop .5s ease-out backwards; }
@@ -221,6 +221,54 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 .abc button { font-family: var(--font-letter); font-weight: 800; font-size: clamp(2.3rem, 9vmin, 3.4rem); height: clamp(68px, 17vmin, 104px); border-radius: 20px; padding: 0; line-height: 1; box-shadow: 0 4px 0 var(--bgd); }
 .abc button.on { outline: 4px solid var(--ink); outline-offset: 1px; }
 
+/* ---------- 玩家與成就 ---------- */
+.pill {
+  height: 52px; padding: 0 16px; border-radius: 26px; background: var(--paper); box-shadow: 0 4px 0 var(--line);
+  font-weight: 800; display: flex; align-items: center; gap: 6px; flex: none; white-space: nowrap;
+}
+.pill:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--line); }
+#playerBtn { flex: 0 1 auto; min-width: 52px; padding: 0 12px; margin-right: auto; }
+#playerBtn .pface { font-size: 26px; line-height: 1; }
+#playerBtn .pname { overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 430px) {
+  #home .bar { gap: 6px; }
+  #badgeBtn, #playerBtn { padding: 0 9px; gap: 4px; }
+}
+#login, #newPlayer, #badges { overflow-y: auto; padding-bottom: 12px; }
+.screen-title { font-size: clamp(1.4rem, 6vmin, 2rem); font-weight: 800; margin: 0; text-align: center; flex: none; }
+.players { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; flex: none; }
+.player { min-height: 140px; min-width: 0; padding: 12px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.player .pface { font-size: 3.2rem; line-height: 1.1; }
+.player .pname { font-size: 1.25rem; font-weight: 800; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player .pinfo { font-weight: 700; }
+.player.add { --bg: var(--paper); --bgd: var(--line); }
+.player.del { --bg: #FF8C8C; --bgd: #C94F4F; }
+.manage { align-self: center; flex: none; background: none; min-height: 48px; padding: 8px 18px; font-weight: 700; color: var(--ink-soft); text-decoration: underline; }
+.faces { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 14px; flex: none; padding: 4px; }
+.faces button { --bg: var(--paper); --bgd: var(--line); height: 76px; padding: 0; font-size: 2.6rem; line-height: 1; }
+.faces button[aria-pressed="true"] { --bg: var(--t1); --bgd: var(--t1d); outline: 4px solid var(--ink); outline-offset: -4px; }
+.name-label { font-weight: 800; text-align: center; flex: none; }
+.name-input {
+  display: block; width: 100%; max-width: 420px; margin: 8px auto 0; padding: 12px 16px; border: 4px solid var(--line); border-radius: var(--r);
+  background: var(--paper); color: var(--ink); font: inherit; font-size: 1.5rem; font-weight: 800; text-align: center;
+  -webkit-user-select: text; user-select: text;
+}
+.name-input:focus { outline: none; border-color: var(--t3d); }
+.go { flex: none; width: 100%; max-width: 420px; align-self: center; min-height: 68px; padding: 14px; font-size: 1.5rem; font-weight: 800; }
+.badge-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 14px; flex: none; }
+.badge { background: var(--paper); border-radius: var(--r); box-shadow: 0 5px 0 var(--line); padding: 12px 10px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.badge.got { background: #FFF3C4; box-shadow: 0 5px 0 var(--gold); }
+.badge .bpic { font-size: 2.6rem; line-height: 1.1; }
+.badge:not(.got) .bpic { filter: grayscale(1); opacity: .35; }
+.badge .bname { font-size: 1.1rem; font-weight: 800; }
+.badge .bdesc { font-size: .95rem; font-weight: 700; color: var(--ink-soft); }
+.badge .bstate { margin-top: auto; font-size: .95rem; font-weight: 800; }
+.meter { width: 100%; height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--good); }
+.unlocked { display: flex; flex-direction: column; gap: 8px; }
+.unlocked p { margin: 0; font-weight: 800; }
+.unlocked div { background: #FFF3C4; border: 3px solid var(--gold); border-radius: 16px; padding: 6px 12px; font-size: 1.2rem; font-weight: 800; animation: pop .5s ease-out .7s backwards; }
+
 @keyframes bob { 50% { transform: translateY(-8px) rotate(-3deg); } }
 @keyframes pop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
 @keyframes hop { 30% { transform: translateY(-14px) scale(1.08); } 60% { transform: translateY(0); } 80% { transform: translateY(-5px); } }
@@ -229,10 +277,43 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { *:not(.balloon) { animation: none !important; transition: none !important; } }
 </style>
 
-<!-- ============ 首頁 ============ -->
-<section class="screen" id="home">
+<!-- ============ 登入：選玩家 ============ -->
+<section class="screen" id="login" hidden>
+  <h1 class="logo" aria-label="ABC" style="text-align:center"><span>A</span><span>B</span><span>C</span></h1>
+  <h2 class="screen-title">誰要來玩？</h2>
+  <div class="players" id="players"></div>
+  <button class="manage" id="manage"></button>
+</section>
+
+<!-- ============ 登入：新玩家 ============ -->
+<section class="screen" id="newPlayer" hidden>
   <div class="bar">
-    <span class="bar-mid"></span>
+    <button class="round-btn" id="backLogin" aria-label="回到選玩家">⬅️</button>
+    <div class="bar-mid"><h2 class="screen-title">選一個你喜歡的動物</h2></div>
+    <span style="width:52px"></span>
+  </div>
+  <div class="faces" id="faces" role="group" aria-label="頭像"></div>
+  <label class="name-label">你叫什麼名字？
+    <input class="name-input" id="nameInput" type="text" autocomplete="off" enterkeyhint="go">
+  </label>
+  <button class="chunk c2 go" id="createPlayer">▶️ 開始玩</button>
+</section>
+
+<!-- ============ 成就 ============ -->
+<section class="screen" id="badges" hidden>
+  <div class="bar">
+    <button class="round-btn" data-home aria-label="回首頁">🏠</button>
+    <div class="bar-mid"><h2 class="screen-title" id="badgeTitle"></h2></div>
+    <span style="width:52px"></span>
+  </div>
+  <div class="badge-list" id="badgeList"></div>
+</section>
+
+<!-- ============ 首頁 ============ -->
+<section class="screen" id="home" hidden>
+  <div class="bar">
+    <button class="pill" id="playerBtn"><span class="pface"></span><span class="pname"></span></button>
+    <button class="pill" id="badgeBtn"></button>
     <button class="round-btn" id="voiceBtn" aria-label="換英文聲音" title="換英文聲音">🗣️</button>
     <button class="round-btn" id="soundBtn" aria-label="聲音開關">🔊</button>
   </div>
@@ -270,6 +351,7 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
     <p class="result-stars" id="resStars"></p>
     <p class="result-title" id="resTitle"></p>
     <p class="result-score" id="resScore"></p>
+    <div class="unlocked" id="resBadges" hidden></div>
   </div>
   <div class="result-btns">
     <button class="chunk c2" id="nextLevel">⬆️ 再難一點</button>
@@ -364,23 +446,85 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
     { key: 'chain', name: '字母接龍', pic: '🚂', hint: '' }
   ];
   var $ = function (id) { return document.getElementById(id); };
-  var screens = ['home', 'game', 'result', 'cards'];
+  var screens = ['login', 'newPlayer', 'home', 'game', 'result', 'cards', 'badges'];
 
   /* ---------- 儲存 ---------- */
-  var save = { best: {}, sound: true, diff: 0, voice: '' };
-  try {
-    var s = JSON.parse(localStorage.getItem('abc-land') || 'null');
-    if (s && s.best) {
-      var nb = {};
-      if (Array.isArray(s.best)) { // 最早的版本：四關，用陣列存
-        ['same', 'pair', 'first', 'gap'].forEach(function (k, i) { if (s.best[i]) nb[k + '-1'] = s.best[i]; });
-      } else {
-        Object.keys(s.best).forEach(function (k) { nb[/-\d$/.test(k) ? k : k + '-1'] = s.best[k]; }); // 舊紀錄算在「普通」
-      }
-      save = { best: nb, sound: s.sound !== false, diff: s.diff >= 0 && s.diff <= 2 ? s.diff : 0, voice: typeof s.voice === 'string' ? s.voice : '' };
+  // save：整台裝置共用（聲音設定、玩家名單）；me：目前登入的玩家
+  var KEY = 'abc-land-players', OLD_KEY = 'abc-land';
+  var save = { sound: true, voice: '', players: [], cur: '' };
+  var oldPlay = null; // 還沒有玩家功能時的紀錄，交給第一位建立的玩家
+  function readKey(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function cleanDiff(d) { return d === 1 || d === 2 ? d : 0; }
+  // 只留下現有關卡、1–3 顆星的紀錄
+  function cleanBest(b) {
+    var out = {};
+    GAMES.forEach(function (g) {
+      DIFFS.forEach(function (D, d) {
+        var k = g.key + '-' + d, n = b && b[k];
+        if (n === 1 || n === 2 || n === 3) out[k] = n;
+      });
+    });
+    return out;
+  }
+  function makePlayer(p) {
+    var best = cleanBest(p.best), cleared = Object.keys(best).length;
+    return { id: String(p.id || Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), name: String(p.name || ''), pic: String(p.pic || '🐰'),
+      best: best, diff: cleanDiff(p.diff), plays: Math.max(Math.floor(p.plays) || 0, cleared), got: Array.isArray(p.got) ? p.got : [] };
+  }
+  var me = makePlayer({});
+  (function load() {
+    var s = readKey(KEY);
+    if (s && Array.isArray(s.players)) {
+      save.sound = s.sound !== false;
+      save.voice = typeof s.voice === 'string' ? s.voice : '';
+      save.players = s.players.filter(function (p) { return p && p.id; }).map(makePlayer);
+      save.cur = s.cur;
+      return;
     }
-  } catch (e) {}
-  function persist() { try { localStorage.setItem('abc-land', JSON.stringify(save)); } catch (e) {} }
+    s = readKey(OLD_KEY);
+    if (!s || !s.best) return;
+    var nb = {};
+    if (Array.isArray(s.best)) { // 最早的版本：四關，用陣列存
+      ['same', 'pair', 'first', 'gap'].forEach(function (k, i) { if (s.best[i]) nb[k + '-1'] = s.best[i]; });
+    } else {
+      Object.keys(s.best).forEach(function (k) { nb[/-\d$/.test(k) ? k : k + '-1'] = s.best[k]; }); // 舊紀錄算在「普通」
+    }
+    save.sound = s.sound !== false;
+    save.voice = typeof s.voice === 'string' ? s.voice : '';
+    oldPlay = { best: nb, diff: s.diff };
+  })();
+  function persist() {
+    if (!save.players.length && oldPlay) return; // 舊紀錄還沒交給玩家前，先不寫入新格式
+    try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {}
+  }
+
+  /* ---------- 成就 ---------- */
+  // now(玩家) 回傳目前進度，達到 goal 就解鎖；解鎖後永久保留
+  function starSum(p) { return Object.keys(p.best).reduce(function (n, k) { return n + p.best[k]; }, 0); }
+  function clearedCount(p, test) { return Object.keys(p.best).filter(test).length; }
+  var MAX_STARS = GAMES.length * DIFFS.length * 3;
+  var BADGES = [
+    { id: 'first', pic: '👣', name: '第一步', desc: '完成 1 個關卡', goal: 1, now: function (p) { return p.plays; } },
+    { id: 'perfect', pic: '🌟', name: '閃亮三顆星', desc: '在一個關卡拿到 3 顆星', goal: 1, now: function (p) { return clearedCount(p, function (k) { return p.best[k] === 3; }); } },
+    { id: 'play10', pic: '💪', name: '努力寶寶', desc: '破關 10 次', goal: 10, now: function (p) { return p.plays; } },
+    { id: 'play50', pic: '🚀', name: '練習達人', desc: '破關 50 次', goal: 50, now: function (p) { return p.plays; } }
+  ].concat([[10, '🥉', '星星新手'], [30, '🥈', '星星高手'], [60, '🥇', '星星大師'], [MAX_STARS, '👑', '字母王']].map(function (x) {
+    return { id: 'star' + x[0], pic: x[1], name: x[2], desc: '收集 ' + x[0] + ' 顆星', goal: x[0], now: starSum };
+  }), DIFFS.map(function (D, d) {
+    return { id: 'diff' + d, pic: D.pic, name: D.name + '全破', desc: D.name + '的遊戲全部破關', goal: GAMES.length,
+      now: function (p) { return clearedCount(p, function (k) { return k.slice(-2) === '-' + d; }); } };
+  }), GAMES.map(function (g) {
+    return { id: 'game-' + g.key, pic: g.pic, name: g.name + '專家', desc: '三種難度都破關', goal: DIFFS.length,
+      now: function (p) { return clearedCount(p, function (k) { return k.slice(0, -2) === g.key; }); } };
+  }));
+  function has(p, b) { return p.got.indexOf(b.id) >= 0; }
+  function gotCount(p) { return BADGES.filter(function (b) { return has(p, b); }).length; }
+  // 檢查並記下新解鎖的成就，回傳這次新解鎖的
+  function unlock(p) {
+    var fresh = BADGES.filter(function (b) { return !has(p, b) && b.now(p) >= b.goal; });
+    fresh.forEach(function (b) { p.got.push(b.id); });
+    return fresh;
+  }
 
   /* ---------- 聲音 ---------- */
   var actx = null;
@@ -584,7 +728,7 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
   }
   function startGame(k, pre) {
     stopAll();
-    G.game = k; G.d = save.diff; G.i = 0; G.first = []; G.again = null;
+    G.game = k; G.d = me.diff; G.i = 0; G.first = []; G.again = null;
     var g = GAMES[k];
     G.intro = (pre ? [[pre, 'zh']] : []).concat([[g.name, 'zh'], [g.hint, 'zh']]);
     $('hint').textContent = g.hint;
@@ -673,14 +817,19 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
   function done(st, text) {
     stopAll();
     var key = GAMES[G.game].key + '-' + G.d;
-    if (st > (save.best[key] || 0)) { save.best[key] = st; persist(); }
+    if (st > (me.best[key] || 0)) me.best[key] = st;
+    me.plays++;
+    var fresh = unlock(me);
+    persist();
     $('resStars').innerHTML = stars(st, 3);
     $('resTitle').textContent = st === 3 ? '太厲害了！' : st === 2 ? '好棒喔！' : '完成了！';
     $('resScore').textContent = text;
+    $('resBadges').hidden = !fresh.length;
+    $('resBadges').innerHTML = '<p>🏆 解鎖新成就！</p>' + fresh.map(function (b) { return '<div>' + b.pic + ' ' + b.name + '</div>'; }).join('');
     $('nextLevel').hidden = G.d >= DIFFS.length - 1;
     paintHome();
     show('result');
-    zh($('resTitle').textContent + ' ' + st + ' 顆星');
+    zh($('resTitle').textContent + ' ' + st + ' 顆星' + (fresh.length ? '。解鎖新成就，' + fresh.map(function (b) { return b.name; }).join('，') : ''));
     tone([523, 659, 784, 1047], 0.14);
     confetti();
   }
@@ -824,23 +973,107 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
     G.timer = setTimeout(function () { done(m <= 1 ? 3 : m <= 3 ? 2 : 1, '全部接好了，點錯 ' + m + ' 次'); }, 1100);
   }
 
+  /* ---------- 登入 ---------- */
+  var FACES = [['🐰', '小兔'], ['🐻', '小熊'], ['🐱', '小貓'], ['🐶', '小狗'], ['🦊', '狐狸'], ['🐼', '熊貓'],
+    ['🦁', '獅子'], ['🐯', '老虎'], ['🐸', '青蛙'], ['🐵', '猴子'], ['🦄', '獨角獸'], ['🐧', '企鵝']];
+  var face = 0, managing = false, armed = ''; // armed：刪除要按兩次，這是按過一次的玩家
+  function login(p) {
+    me = p; save.cur = p.id; persist();
+    paintHome(); show('home');
+  }
+  function showLogin() {
+    managing = false; armed = '';
+    if (!save.players.length) return showNew();
+    paintPlayers(); show('login');
+  }
+  function paintPlayers() {
+    var box = $('players');
+    box.innerHTML = '';
+    save.players.forEach(function (p, k) {
+      var b = document.createElement('button');
+      b.className = 'chunk player ' + (managing ? 'del' : 'c' + (k % 6 + 1));
+      b.innerHTML = '<span class="pface"></span><span class="pname"></span><span class="pinfo"></span>';
+      b.children[0].textContent = p.pic;
+      b.children[1].textContent = p.name; // 名字是使用者輸入的，一律用 textContent
+      b.children[2].textContent = !managing ? '⭐ ' + starSum(p) + '　🏆 ' + gotCount(p) : armed === p.id ? '再按一次刪除' : '🗑️ 刪除';
+      b.addEventListener('click', function () {
+        if (!managing) { tone([660], 0.08); login(p); zh(p.name + '，歡迎回來'); return; }
+        if (armed !== p.id) { armed = p.id; paintPlayers(); return; }
+        save.players = save.players.filter(function (x) { return x !== p; });
+        if (save.cur === p.id) save.cur = '';
+        armed = ''; persist();
+        if (save.players.length) paintPlayers(); else showLogin();
+      });
+      box.appendChild(b);
+    });
+    if (!managing) {
+      var add = document.createElement('button');
+      add.className = 'chunk player add';
+      add.innerHTML = '<span class="pface">➕</span><span class="pname">新玩家</span>';
+      add.addEventListener('click', function () { tone([520], 0.08); showNew(); });
+      box.appendChild(add);
+    }
+    $('manage').textContent = managing ? '完成' : '刪除玩家（給大人用）';
+  }
+  function showNew() {
+    face = 0; $('nameInput').value = '';
+    $('backLogin').style.visibility = save.players.length ? '' : 'hidden';
+    paintFaces(); show('newPlayer');
+  }
+  function paintFaces() {
+    Array.prototype.forEach.call($('faces').children, function (b, k) { b.setAttribute('aria-pressed', k === face ? 'true' : 'false'); });
+    $('nameInput').placeholder = FACES[face][1]; // 不會打字也沒關係，直接用動物的名字
+  }
+  function createPlayer() {
+    var name = Array.from($('nameInput').value.trim()).slice(0, 10).join('') || FACES[face][1];
+    var p = makePlayer({ name: name, pic: FACES[face][0], best: oldPlay && oldPlay.best, diff: oldPlay && oldPlay.diff });
+    oldPlay = null;
+    unlock(p); // 舊紀錄已經達成的成就直接補發
+    save.players.push(p);
+    $('nameInput').blur();
+    login(p); tone([523, 659, 784], 0.1); zh(name + '，歡迎來到字母樂園');
+  }
+  FACES.forEach(function (f, k) {
+    var b = document.createElement('button');
+    b.className = 'chunk'; b.textContent = f[0]; b.setAttribute('aria-label', f[1]);
+    b.addEventListener('click', function () { face = k; paintFaces(); tone([520], 0.06); zh(f[1]); });
+    $('faces').appendChild(b);
+  });
+
+  /* ---------- 成就頁 ---------- */
+  function paintBadges() {
+    $('badgeTitle').textContent = '🏆 我的成就 ' + gotCount(me) + ' / ' + BADGES.length;
+    $('badgeList').innerHTML = BADGES.map(function (b) {
+      var got = has(me, b), n = Math.min(b.now(me), b.goal);
+      return '<div class="badge' + (got ? ' got' : '') + '"><span class="bpic">' + b.pic + '</span><span class="bname">' + b.name + '</span>' +
+        '<span class="bdesc">' + b.desc + '</span>' +
+        (got ? '<span class="bstate">✅ 已解鎖</span>'
+          : '<span class="bstate">🔒 ' + n + ' / ' + b.goal + '</span><span class="meter"><i style="width:' + n / b.goal * 100 + '%"></i></span>') + '</div>';
+    }).join('');
+  }
+
   /* ---------- 首頁 ---------- */
   function paintHome() {
+    $('playerBtn').children[0].textContent = me.pic;
+    $('playerBtn').children[1].textContent = me.name;
+    $('playerBtn').setAttribute('aria-label', me.name + '，換玩家');
+    $('badgeBtn').textContent = '🏆 ' + gotCount(me) + '/' + BADGES.length;
+    $('badgeBtn').setAttribute('aria-label', '我的成就，已解鎖 ' + gotCount(me) + ' 個，共 ' + BADGES.length + ' 個');
     var dbox = $('diff');
     dbox.innerHTML = '';
     DIFFS.forEach(function (D, k) {
       var b = document.createElement('button');
       b.className = 'chunk';
-      b.setAttribute('aria-pressed', k === save.diff ? 'true' : 'false');
+      b.setAttribute('aria-pressed', k === me.diff ? 'true' : 'false');
       b.innerHTML = '<span class="dpic">' + D.pic + '</span><span>' + D.name + '</span>';
-      b.addEventListener('click', function () { save.diff = k; persist(); tone([520 + k * 120], 0.08); paintHome(); zh(D.name + '，' + D.who); });
+      b.addEventListener('click', function () { me.diff = k; persist(); tone([520 + k * 120], 0.08); paintHome(); zh(D.name + '，' + D.who); });
       dbox.appendChild(b);
     });
-    $('who').textContent = DIFFS[save.diff].who + '，再選一個遊戲';
+    $('who').textContent = DIFFS[me.diff].who + '，再選一個遊戲';
     var box = $('levels');
     box.innerHTML = '';
     GAMES.forEach(function (g, k) {
-      var best = save.best[g.key + '-' + save.diff] || 0;
+      var best = me.best[g.key + '-' + me.diff] || 0;
       var b = document.createElement('button');
       b.className = 'chunk level c' + (k % 6 + 1);
       b.innerHTML = '<span class="pic">' + g.pic + '</span><span class="name">' + g.name + '</span>' +
@@ -886,12 +1119,19 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
     talk([['Hello! A, B, C. Apple.', 'en']]);
   });
   try { window.speechSynthesis.getVoices(); } catch (e) {}
+  $('playerBtn').addEventListener('click', function () { showLogin(); zh('誰要來玩'); });
+  $('badgeBtn').addEventListener('click', function () { paintBadges(); show('badges'); $('badges').scrollTop = 0; zh('我的成就，解鎖了 ' + gotCount(me) + ' 個'); });
+  $('manage').addEventListener('click', function () { managing = !managing; armed = ''; paintPlayers(); });
+  $('backLogin').addEventListener('click', showLogin);
+  $('createPlayer').addEventListener('click', createPlayer);
+  // 注音選字時的 Enter 不算送出
+  $('nameInput').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) createPlayer(); });
   $('soundBtn').addEventListener('click', toggleSound);
   $('soundBtn2').addEventListener('click', toggleSound);
   $('sayAgain').addEventListener('click', function () { talk([[$('hint').textContent, 'zh'], [G.again ? G.again() : '', 'en']]); });
   $('playAgain').addEventListener('click', function () { startGame(G.game); });
   $('nextLevel').addEventListener('click', function () { // 同一個遊戲，難度加一級
-    save.diff = Math.min(G.d + 1, DIFFS.length - 1); persist(); paintHome(); startGame(G.game, DIFFS[save.diff].name);
+    me.diff = Math.min(G.d + 1, DIFFS.length - 1); persist(); paintHome(); startGame(G.game, DIFFS[me.diff].name);
   });
   $('openCards').addEventListener('click', function () { show('cards'); paintCard(cur, curIdx, false);
     talk([['字母卡', 'zh'], [cur + '. ' + WORDS[cur][curIdx][0], 'en']]);
@@ -900,6 +1140,8 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
     b.addEventListener('click', function () { stopAll(); $('board').innerHTML = ''; $('confetti').innerHTML = ''; show('home'); zh('回首頁'); });
   });
 
-  paintSound(); paintHome(); buildCards(); paintCard('A', 0, false);
+  paintSound(); buildCards(); paintCard('A', 0, false);
+  var last = save.players.filter(function (p) { return p.id === save.cur; })[0];
+  if (last) login(last); else showLogin(); // 記住上次的玩家，下次打開直接進首頁
 })();
 </script>
